@@ -1,0 +1,27 @@
+dimension,segment,eligible_deliveries,on_time,late,on_time_rate,ci95_low,ci95_high,gap_to_target_pp
+Carrier,Crestway Logistics,500,440,60,0.88,0.8486,0.9056,-7.0
+Carrier,Northline Delivery,500,480,20,0.96,0.939,0.974,1.0
+Carrier x handoff,Crestway Logistics | Released late,93,60,33,0.6452,0.5439,0.7349,-30.5
+Carrier x handoff,Crestway Logistics | Released on time,407,380,27,0.9337,0.9052,0.954,-1.6
+Carrier x handoff,Northline Delivery | Released late,39,31,8,0.7949,0.6447,0.8922,-15.5
+Carrier x handoff,Northline Delivery | Released on time,461,449,12,0.974,0.9551,0.985,2.4
+Carrier x region,Crestway Logistics | Midwest,100,94,6,0.94,0.8752,0.9722,-1.0
+Carrier x region,Crestway Logistics | Northeast,90,84,6,0.9333,0.8621,0.9691,-1.7
+Carrier x region,Crestway Logistics | South,210,169,41,0.8048,0.7459,0.8527,-14.5
+Carrier x region,Crestway Logistics | West,100,93,7,0.93,0.8625,0.9657,-2.0
+Carrier x region,Northline Delivery | Midwest,140,135,5,0.9643,0.9191,0.9847,1.4
+Carrier x region,Northline Delivery | Northeast,150,145,5,0.9667,0.9243,0.9857,1.7
+Carrier x region,Northline Delivery | South,90,84,6,0.9333,0.8621,0.9691,-1.7
+Carrier x region,Northline Delivery | West,120,116,4,0.9667,0.9174,0.987,1.7
+DC handoff,Released late,132,91,41,0.6894,0.606,0.762,-26.1
+DC handoff,Released on time,868,829,39,0.9551,0.9392,0.967,0.5
+Delivery type,Room of Choice,268,242,26,0.903,0.8616,0.9329,-4.7
+Delivery type,Threshold,457,432,25,0.9453,0.9205,0.9627,-0.5
+Delivery type,White Glove,275,246,29,0.8945,0.8527,0.9256,-5.5
+Destination region,Midwest,240,229,11,0.9542,0.9198,0.9742,0.4
+Destination region,Northeast,240,229,11,0.9542,0.9198,0.9742,0.4
+Destination region,South,300,253,47,0.8433,0.7979,0.8801,-10.7
+Destination region,West,220,209,11,0.95,0.9127,0.9719,0.0
+Item type,Bulky,399,358,41,0.8972,0.8636,0.9233,-5.3
+Item type,Standard,601,562,39,0.9351,0.9125,0.9522,-1.5
+Overall,All deliveries,1000,920,80,0.92,0.9015,0.9353,-3.0

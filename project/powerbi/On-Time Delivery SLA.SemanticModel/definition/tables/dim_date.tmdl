@@ -1,0 +1,81 @@
+/// Calendar of promised delivery dates with US federal holidays.
+table dim_date
+	lineageTag: 1f6bcf1a-db92-52e7-9b3d-7c7a6304d63f
+	dataCategory: Time
+
+	column date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: d8bbd8ea-eca6-537a-817d-8cf1e43dcc92
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: f9cb62a7-b94c-5615-8b9b-e454492e2edf
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = User
+
+	column quarter
+		dataType: string
+		lineageTag: 780ebb04-2f23-55bf-bccb-f5c4c3102631
+		summarizeBy: none
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = User
+
+	column quarter_label
+		dataType: string
+		sortByColumn: quarter
+		lineageTag: 86b6303c-8c4d-5bee-a849-7fcf48ea651d
+		summarizeBy: none
+		sourceColumn: quarter_label
+
+		annotation SummarizationSetBy = User
+
+	column month
+		dataType: string
+		lineageTag: ccf3a00e-fe19-5d73-bdae-822de921fbd1
+		summarizeBy: none
+		sourceColumn: month
+
+		annotation SummarizationSetBy = User
+
+	column holiday_flag
+		dataType: int64
+		formatString: 0
+		lineageTag: a5c9d5e8-7be4-532e-be14-f7911301fcac
+		summarizeBy: none
+		sourceColumn: holiday_flag
+
+		annotation SummarizationSetBy = User
+
+	column holiday_name
+		dataType: string
+		lineageTag: 5816ff9e-59bd-589d-94ce-2b1fc8d0fdaa
+		summarizeBy: none
+		sourceColumn: holiday_name
+
+		annotation SummarizationSetBy = User
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_date.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
+				    // "en-US" keeps decimal points and dates correct on any Windows locale.
+				    Typed = Table.TransformColumnTypes(Blanks, {{"date", type date}, {"year", Int64.Type}, {"quarter", type text}, {"quarter_label", type text}, {"month", type text}, {"holiday_flag", Int64.Type}, {"holiday_name", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

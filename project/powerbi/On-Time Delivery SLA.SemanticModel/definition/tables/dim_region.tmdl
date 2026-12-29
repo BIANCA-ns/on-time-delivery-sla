@@ -1,0 +1,37 @@
+/// Destination region (US Census regions).
+table dim_region
+	lineageTag: 4bb02efd-385a-5501-97a0-5afd0f687669
+
+	column region
+		dataType: string
+		isKey
+		sortByColumn: region_order
+		lineageTag: c61666f8-4e6e-5d9a-9ff6-33ad716339ef
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = User
+
+	column region_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b3e0419d-73dd-50ee-8830-97089bc7fe23
+		summarizeBy: none
+		sourceColumn: region_order
+
+		annotation SummarizationSetBy = User
+
+	partition dim_region = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_region.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
+				    // "en-US" keeps decimal points and dates correct on any Windows locale.
+				    Typed = Table.TransformColumnTypes(Blanks, {{"region", type text}, {"region_order", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

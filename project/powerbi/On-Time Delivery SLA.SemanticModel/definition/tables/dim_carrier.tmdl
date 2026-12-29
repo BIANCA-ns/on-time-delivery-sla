@@ -1,0 +1,52 @@
+/// Contract carriers and their SLA target.
+table dim_carrier
+	lineageTag: 0531f05b-e30b-57ef-b035-f379528eb639
+
+	column carrier_code
+		dataType: string
+		isKey
+		lineageTag: e9ea5495-45fb-51a5-a5a7-16fafaeeb068
+		summarizeBy: none
+		sourceColumn: carrier_code
+
+		annotation SummarizationSetBy = User
+
+	column carrier_name
+		dataType: string
+		lineageTag: fc2f5224-0937-5b70-8c73-7d1b2a5fe595
+		summarizeBy: none
+		sourceColumn: carrier_name
+
+		annotation SummarizationSetBy = User
+
+	column carrier
+		dataType: string
+		lineageTag: ca71b312-9a6e-5a8e-ad50-6ac4ac74e374
+		summarizeBy: none
+		sourceColumn: carrier
+
+		annotation SummarizationSetBy = User
+
+	column sla_target
+		dataType: double
+		isHidden
+		formatString: 0%
+		lineageTag: 65e67dfa-7953-5f8e-85b4-b1804594d299
+		summarizeBy: none
+		sourceColumn: sla_target
+
+		annotation SummarizationSetBy = User
+
+	partition dim_carrier = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_carrier.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
+				    // "en-US" keeps decimal points and dates correct on any Windows locale.
+				    Typed = Table.TransformColumnTypes(Blanks, {{"carrier_code", type text}, {"carrier_name", type text}, {"carrier", type text}, {"sla_target", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

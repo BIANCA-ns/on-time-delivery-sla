@@ -1,0 +1,21 @@
+/// Order types compared on the How late page.
+table order_cut
+	lineageTag: 3feeca96-f334-56fa-af20-5f378bf08329
+
+	column position
+		dataType: int64
+		isHidden
+		lineageTag: 887db693-12f1-5dd1-811e-546ab9e07b41
+		summarizeBy: none
+		sourceColumn: position
+
+	column label
+		dataType: string
+		sortByColumn: position
+		lineageTag: 6a9f7b4b-78c5-5166-81ba-4ff4fe1e493f
+		summarizeBy: none
+		sourceColumn: label
+
+	partition order_cut = m
+		mode: import
+		source = #table(type table [position = Int64.Type, label = text], {{1, "Threshold"}, {2, "Room of choice"}, {3, "White glove"}, {4, "Standard item"}, {5, "Bulky item"}})

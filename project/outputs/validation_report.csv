@@ -1,0 +1,33 @@
+check,actual,expected,status
+Reference: eligible completed deliveries,1000,1000,PASS
+Reference: on-time deliveries,920,920,PASS
+Reference: Carrier A eligible,500,500,PASS
+Reference: Carrier A on time,480,480,PASS
+Reference: Carrier B eligible,500,500,PASS
+Reference: Carrier B on time,440,440,PASS
+"Reference: gap A minus B, points",8.0,8,PASS
+SQL: Northline Delivery | Midwest eligible,140,140,PASS
+SQL: Northline Delivery | Midwest on time,135,135,PASS
+SQL: Northline Delivery | Northeast eligible,150,150,PASS
+SQL: Northline Delivery | Northeast on time,145,145,PASS
+SQL: Northline Delivery | South eligible,90,90,PASS
+SQL: Northline Delivery | South on time,84,84,PASS
+SQL: Northline Delivery | West eligible,120,120,PASS
+SQL: Northline Delivery | West on time,116,116,PASS
+SQL: Crestway Logistics | Midwest eligible,100,100,PASS
+SQL: Crestway Logistics | Midwest on time,94,94,PASS
+SQL: Crestway Logistics | Northeast eligible,90,90,PASS
+SQL: Crestway Logistics | Northeast on time,84,84,PASS
+SQL: Crestway Logistics | South eligible,210,210,PASS
+SQL: Crestway Logistics | South on time,169,169,PASS
+SQL: Crestway Logistics | West eligible,100,100,PASS
+SQL: Crestway Logistics | West on time,93,93,PASS
+"SQL: median hours late, All carriers",19.2,19.2,PASS
+"SQL: median hours late, Crestway Logistics",18.7,18.7,PASS
+"SQL: median hours late, Northline Delivery",19.7,19.7,PASS
+SQL: cancelled,38,38,PASS
+SQL: returned,22,22,PASS
+SQL: open past promise,15,15,PASS
+SQL: delivered without timestamp,6,6,PASS
+SQL: impossible timestamp,4,4,PASS
+Waterfall: cohort less exclusions,1085,1085,PASS

@@ -1,0 +1,5 @@
+/// Folder that holds the four model CSV files. Change it to your own path and keep the final backslash.
+expression DataFolder = "C:\Portfolio\07-on-time-delivery-sla\project\data\model\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: d4f67a88-7771-50de-8ea7-80fd857b16fa
+
+	annotation PBI_ResultType = Text

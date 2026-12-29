@@ -1,0 +1,11 @@
+relationship 72811349-6760-5a4e-8e7e-f1b2bf3f2bad
+	fromColumn: fact_shipments.carrier_code
+	toColumn: dim_carrier.carrier_code
+
+relationship 2e670b4e-533d-5b47-9fc4-910ed56a3224
+	fromColumn: fact_shipments.region
+	toColumn: dim_region.region
+
+relationship 87e33956-4ac1-51da-91ff-7cadac477a16
+	fromColumn: fact_shipments.promised_date
+	toColumn: dim_date.date

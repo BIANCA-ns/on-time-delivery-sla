@@ -1,0 +1,457 @@
+/// All measures live here. The hidden column only exists so the table can load.
+table _Measures
+	lineageTag: 88f4991f-5394-5a30-acdb-bf6a9a40bf35
+
+	/// Completed deliveries with a usable timestamp. The denominator of every rate.
+	measure 'Eligible Deliveries' = SUM(fact_shipments[is_eligible])
+		formatString: #,0
+		displayFolder: Volume
+		lineageTag: bf0bc381-90f5-5ab0-93e2-534a23b2312b
+
+	/// Eligible deliveries with delivered_at on or before the contract promise.
+	measure 'On-Time Deliveries' = SUM(fact_shipments[is_on_time])
+		formatString: #,0
+		displayFolder: Volume
+		lineageTag: 21437dc6-d9e0-5d53-8075-4888631c7dba
+
+	/// Eligible deliveries that arrived after the contract promise.
+	measure 'Late Deliveries' = COUNT(fact_shipments[hours_late])
+		formatString: #,0
+		displayFolder: Volume
+		lineageTag: c6a2dce9-d0ae-5f39-b686-5cf794b21cc8
+
+	/// Cancelled, returned, open and unmeasurable shipments.
+	measure 'Excluded Shipments' = COUNTROWS(fact_shipments) - [Eligible Deliveries]
+		formatString: #,0
+		displayFolder: Volume
+		lineageTag: bd456925-521b-5bee-bce8-040274dafc23
+
+	/// Still open at the extract although the contract promise has passed. Reported beside the rate, not inside it.
+	measure 'Open Past Promise' = CALCULATE(COUNTROWS(fact_shipments), fact_shipments[eligibility] = "Open - past promise")
+		formatString: #,0
+		displayFolder: Volume
+		lineageTag: 598de38a-9782-5e47-bdfd-17e7bcffc659
+
+	/// On-time deliveries divided by eligible deliveries.
+	measure 'On-Time Rate' = DIVIDE([On-Time Deliveries], [Eligible Deliveries])
+		formatString: 0.0%
+		displayFolder: SLA
+		lineageTag: 22fa5573-b15d-5e61-9744-dd584e404292
+
+	/// Contract target.
+	measure 'SLA Target' = MAX(dim_carrier[sla_target])
+		formatString: 0%
+		displayFolder: SLA
+		lineageTag: f8dab067-d0d1-53ea-a3c4-7398425d066a
+
+	/// Percentage points above or below target.
+	measure 'Gap to Target (pp)' = IF(NOT ISBLANK([On-Time Rate]), ([On-Time Rate] - [SLA Target]) * 100)
+		formatString: +0.0;-0.0;0.0
+		displayFolder: SLA
+		lineageTag: 1196d371-bec8-53e3-98e3-1451a036361b
+
+	/// On-time rate of the quarter before the one selected.
+	measure 'On-Time Rate, Previous Quarter' =
+			VAR SelectedQuarter = MAX(dim_date[quarter])
+			VAR QuarterBefore =
+			    CALCULATE(
+			        MAX(dim_date[quarter]),
+			        REMOVEFILTERS(dim_date),
+			        dim_date[quarter] < SelectedQuarter
+			    )
+			RETURN
+			    CALCULATE(
+			        [On-Time Rate],
+			        REMOVEFILTERS(dim_date),
+			        dim_date[quarter] = QuarterBefore
+			    )
+		formatString: 0.0%
+		displayFolder: SLA
+		lineageTag: 4153fcb3-8214-5580-9b71-743076dff92f
+
+	/// Lower bound of the 95% Wilson interval.
+	measure 'CI 95% Low' =
+			VAR n = [Eligible Deliveries]
+			VAR p = [On-Time Rate]
+			VAR z = 1.96
+			RETURN
+			    IF(
+			        n > 0,
+			        (p + z * z / (2 * n) - z * SQRT(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n)
+			    )
+		formatString: 0.0%
+		displayFolder: SLA
+		lineageTag: feed4e31-20af-5705-849c-5dfdd829c60b
+
+	/// Upper bound of the 95% Wilson interval.
+	measure 'CI 95% High' =
+			VAR n = [Eligible Deliveries]
+			VAR p = [On-Time Rate]
+			VAR z = 1.96
+			RETURN
+			    IF(
+			        n > 0,
+			        (p + z * z / (2 * n) + z * SQRT(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n)
+			    )
+		formatString: 0.0%
+		displayFolder: SLA
+		lineageTag: 1be47276-64f2-51de-974e-03c2ed885981
+
+	/// Compares the whole confidence interval with the target, so small segments are not over-read.
+	measure 'SLA Reading' =
+			SWITCH(
+			    TRUE(),
+			    ISBLANK([On-Time Rate]), BLANK(),
+			    [CI 95% High] < [SLA Target], "Below target",
+			    [CI 95% Low] > [SLA Target], "Above target",
+			    "Too close to call"
+			)
+		displayFolder: SLA
+		lineageTag: dd35430c-fe26-52e8-b2a2-696b197988a6
+
+	/// Median delay of late deliveries.
+	measure 'Median Hours Late' = MEDIAN(fact_shipments[hours_late])
+		formatString: #,0.0
+		displayFolder: Lateness
+		lineageTag: a43135b9-432d-5c68-bbad-038a98815219
+
+	/// Nine in ten late deliveries were late by this much or less.
+	measure 'P90 Hours Late' = IF([Late Deliveries] > 0, PERCENTILE.INC(fact_shipments[hours_late], 0.9))
+		formatString: #,0.0
+		displayFolder: Lateness
+		lineageTag: cb5f8d0d-2b7d-5546-bf0f-f4354dff8dde
+
+	/// Share of eligible deliveries that our DC released after the scheduled pickup.
+	measure 'Late DC Handoff Share' = DIVIDE(CALCULATE([Eligible Deliveries], fact_shipments[dc_handoff] = "Left late"), [Eligible Deliveries])
+		formatString: 0.0%
+		displayFolder: Drivers
+		lineageTag: 5fbb5e25-423a-5906-96d7-511a88e50371
+
+	/// Rate a carrier would show if both carriers had the same region and DC handoff mix.
+	measure 'On-Time Rate, Same Mix' =
+			VAR Strata =
+			    CALCULATETABLE(
+			        SUMMARIZE(fact_shipments, dim_region[region], fact_shipments[dc_handoff]),
+			        REMOVEFILTERS(dim_carrier),
+			        fact_shipments[is_eligible] = 1
+			    )
+			VAR Weighted =
+			    SUMX(Strata, CALCULATE([Eligible Deliveries], REMOVEFILTERS(dim_carrier)) * [On-Time Rate])
+			VAR Weights =
+			    SUMX(Strata, CALCULATE([Eligible Deliveries], REMOVEFILTERS(dim_carrier)))
+			RETURN
+			    DIVIDE(Weighted, Weights)
+		formatString: 0.0%
+		displayFolder: Drivers
+		lineageTag: bbc53f08-7a3d-5e35-a4d5-0e182a3d3232
+
+	/// What the rate looks like if promise dates rewritten by the carrier are accepted. Not the SLA.
+	measure 'On-Time Rate, Rewritten Promise' = DIVIDE(SUM(fact_shipments[is_on_time_current_promise]), [Eligible Deliveries])
+		formatString: 0.0%
+		displayFolder: Rule checks
+		lineageTag: 21746466-4825-577e-94e0-bfb131efb401
+
+	/// Counts overdue open shipments as late.
+	measure 'On-Time Rate, Open as Late' = DIVIDE([On-Time Deliveries], [Eligible Deliveries] + [Open Past Promise])
+		formatString: 0.0%
+		displayFolder: Rule checks
+		lineageTag: 693b9560-9a3c-50f5-9a44-d69e81e88c8b
+
+	/// Carrier with the most late deliveries.
+	measure 'Path Carrier' =
+			VAR Ranked =
+			    CALCULATETABLE(
+			        TOPN(1, VALUES(dim_carrier[carrier]), [Late Deliveries], DESC, dim_carrier[carrier], ASC),
+			        REMOVEFILTERS(dim_carrier),
+			        REMOVEFILTERS(dim_region),
+			        REMOVEFILTERS(fact_shipments[dc_handoff])
+			    )
+			RETURN
+			    MAXX(Ranked, dim_carrier[carrier])
+		displayFolder: Path of the late deliveries
+		lineageTag: e4023552-6db5-5a3c-8c78-8a66034717aa
+
+	/// Region with the most late deliveries of that carrier.
+	measure 'Path Region' =
+			VAR WorstCarrier = [Path Carrier]
+			VAR Ranked =
+			    CALCULATETABLE(
+			        TOPN(1, VALUES(dim_region[region]), [Late Deliveries], DESC, dim_region[region], ASC),
+			        REMOVEFILTERS(dim_carrier),
+			        dim_carrier[carrier] = WorstCarrier,
+			        REMOVEFILTERS(dim_region),
+			        REMOVEFILTERS(fact_shipments[dc_handoff])
+			    )
+			RETURN
+			    MAXX(Ranked, dim_region[region])
+		displayFolder: Path of the late deliveries
+		lineageTag: 9e9eca1f-9001-539c-92b8-c9f241c518fc
+
+	/// Late deliveries of the carrier on the path.
+	measure 'Late on Path, by Region' =
+			VAR WorstCarrier = [Path Carrier]
+			RETURN
+			    CALCULATE([Late Deliveries], REMOVEFILTERS(dim_carrier), dim_carrier[carrier] = WorstCarrier)
+		formatString: #,0
+		displayFolder: Path of the late deliveries
+		lineageTag: f791101c-016e-53c4-a817-049e8fc63827
+
+	/// Late deliveries of the carrier and region on the path.
+	measure 'Late on Path, by Handoff' =
+			VAR WorstCarrier = [Path Carrier]
+			VAR WorstRegion = [Path Region]
+			RETURN
+			    CALCULATE(
+			        [Late Deliveries],
+			        REMOVEFILTERS(dim_carrier),
+			        dim_carrier[carrier] = WorstCarrier,
+			        REMOVEFILTERS(dim_region),
+			        dim_region[region] = WorstRegion
+			    )
+		formatString: #,0
+		displayFolder: Path of the late deliveries
+		lineageTag: 13790013-12cd-54b9-b6e7-b6e49f33f8cc
+
+	/// Shared scale of the three path charts: all late deliveries.
+	measure 'Path Axis Max' = CALCULATE([Late Deliveries], REMOVEFILTERS(dim_carrier), REMOVEFILTERS(dim_region), REMOVEFILTERS(fact_shipments[dc_handoff]))
+		formatString: #,0
+		displayFolder: Path of the late deliveries
+		lineageTag: ad06b8d6-8ca7-59e9-b768-6840182880e9
+
+	/// Orange on the path, gray outside it.
+	measure 'Path Color, Carrier' = IF(SELECTEDVALUE(dim_carrier[carrier]) = [Path Carrier], "#FF8A1F", "#77706A")
+		displayFolder: Path of the late deliveries
+		lineageTag: 84cdd7ae-c399-543d-99ae-a0e07cab489d
+
+	/// Orange on the path, gray outside it.
+	measure 'Path Color, Region' = IF(SELECTEDVALUE(dim_region[region]) = [Path Region], "#FF8A1F", "#77706A")
+		displayFolder: Path of the late deliveries
+		lineageTag: 53cbef46-323d-5f12-a635-30edf7e2adb9
+
+	/// Orange on the path, gray outside it.
+	measure 'Path Color, Handoff' =
+			VAR ThisHandoff = [Late on Path, by Handoff]
+			VAR LargestHandoff =
+			    MAXX(
+			        CALCULATETABLE(VALUES(fact_shipments[dc_handoff]), REMOVEFILTERS(fact_shipments[dc_handoff])),
+			        [Late on Path, by Handoff]
+			    )
+			RETURN
+			    IF(ThisHandoff = LargestHandoff, "#FF8A1F", "#77706A")
+		displayFolder: Path of the late deliveries
+		lineageTag: 2a72c37c-4b42-50da-a700-da0e7cc9ce5f
+
+	/// Chart title.
+	measure 'Path Title, Region' = "Region (" & [Path Carrier] & ")"
+		displayFolder: Path of the late deliveries
+		lineageTag: b9ab7678-657e-50ea-b076-60ed07804a51
+
+	/// Chart title.
+	measure 'Path Title, Handoff' = "Left our warehouse (" & [Path Region] & ")"
+		displayFolder: Path of the late deliveries
+		lineageTag: f354283b-597c-5c00-8cc6-219ed3de2124
+
+	/// Mint at or above target, orange below. A symbol or number always repeats the meaning.
+	measure 'Rate Color' = IF([On-Time Rate] >= [SLA Target], "#3DDC97", "#FF8A1F")
+		displayFolder: Chart helpers
+		lineageTag: eadc47ec-72b9-5b76-a7b0-83729f76c787
+
+	/// On-time rate with a symbol.
+	measure 'Lane Label' =
+			IF(
+			    NOT ISBLANK([On-Time Rate]),
+			    IF([On-Time Rate] >= [SLA Target], "✓  ", "✕  ") & FORMAT([On-Time Rate], "0.0%", "en-US")
+			)
+		displayFolder: Chart helpers
+		lineageTag: 59c2bafd-e5f1-58b0-9cd0-b377d46aa4bd
+
+	/// Mint at or above target, brown up to 10 points below, orange further below.
+	measure 'Lane Color' =
+			SWITCH(
+			    TRUE(),
+			    ISBLANK([On-Time Rate]), "#161616",
+			    [On-Time Rate] >= [SLA Target], "#3DDC97",
+			    [On-Time Rate] >= [SLA Target] - 0.1, "#6B3A0D",
+			    "#FF8A1F"
+			)
+		displayFolder: Chart helpers
+		lineageTag: b0e1060f-168e-5ec9-9157-2929e92b6503
+
+	/// Readable ink for Lane Color.
+	measure 'Lane Font Color' = IF([Lane Color] = "#6B3A0D", "#F4F4F2", "#000000")
+		displayFolder: Chart helpers
+		lineageTag: 2566d07b-8cbb-5ff6-80a5-71120413105c
+
+	/// Northline rate with a symbol.
+	measure 'Northline Rate Label' = CALCULATE([Lane Label], dim_carrier[carrier] = "Northline")
+		displayFolder: Chart helpers
+		lineageTag: b4bf7531-c01d-5e93-a5e1-6818ce849708
+
+	/// Crestway rate with a symbol.
+	measure 'Crestway Rate Label' = CALCULATE([Lane Label], dim_carrier[carrier] = "Crestway")
+		displayFolder: Chart helpers
+		lineageTag: c34ae0ba-0506-5f2f-b8ee-fec03b2a00cc
+
+	/// Color of the Northline rate.
+	measure 'Northline Color' = CALCULATE([Rate Color], dim_carrier[carrier] = "Northline")
+		displayFolder: Chart helpers
+		lineageTag: 86ff227f-3428-5d5d-929d-8495fea9175c
+
+	/// Color of the Crestway rate.
+	measure 'Crestway Color' = CALCULATE([Rate Color], dim_carrier[carrier] = "Crestway")
+		displayFolder: Chart helpers
+		lineageTag: fc43bf98-f35c-544c-a92e-b8df032b0ee2
+
+	/// One hundred blocks, each 1% of the eligible deliveries. Late blocks are orange with a cross.
+	measure 'Waffle' =
+			VAR RateShown = [On-Time Rate]
+			VAR LateBlocks = ROUND(DIVIDE([Late Deliveries] * 100, [Eligible Deliveries]), 0)
+			VAR Drawing =
+			    CONCATENATEX(
+			        GENERATESERIES(0, 99),
+			        VAR BlockX = MOD([Value], 20) * 174
+			        VAR BlockY = INT([Value] / 20) * 330
+			        VAR IsLate = [Value] >= 100 - LateBlocks
+			        RETURN
+			            "<rect x='" & BlockX & "' y='" & BlockY & "' width='140' height='280' rx='30' fill='%23" & IF(IsLate, "FF8A1F", "3DDC97") & "'/>"
+			                & IF(IsLate, "<path d='M" & BlockX + 40 & " " & BlockY + 110 & "l60 60m0 -60l-60 60' stroke='black' stroke-width='20'/>", ""),
+			        "",
+			        [Value], ASC
+			    )
+			RETURN
+			    IF(
+			        NOT ISBLANK(RateShown),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3450 1600'>" & Drawing & "</svg>"
+			    )
+		displayFolder: Chart helpers
+		lineageTag: be096778-e379-58b8-8f6b-eb7dbe94dbe3
+
+	/// Northline block chart.
+	measure 'Waffle Northline' = CALCULATE([Waffle], dim_carrier[carrier] = "Northline")
+		displayFolder: Chart helpers
+		lineageTag: 060d1974-d533-5498-84c5-e7d896a4526c
+		dataCategory: ImageUrl
+
+	/// Crestway block chart.
+	measure 'Waffle Crestway' = CALCULATE([Waffle], dim_carrier[carrier] = "Crestway")
+		displayFolder: Chart helpers
+		lineageTag: 6c9d3daa-20d6-5b58-8ae5-4c7b40d7d24f
+		dataCategory: ImageUrl
+
+	/// Gap in words.
+	measure 'Headline Gap' =
+			VAR Points = ROUND(ABS([Gap to Target (pp)]), 1)
+			RETURN
+			    IF(
+			        NOT ISBLANK([On-Time Rate]),
+			        IF([On-Time Rate] >= [SLA Target], "Target reached", FORMAT(Points, "0.0", "en-US") & " points short of target")
+			    )
+		displayFolder: Chart helpers
+		lineageTag: 9f32b119-93b9-5c9d-82b5-3914c7ea0c3c
+
+	/// Deliveries missing to reach the target.
+	measure 'Headline Need' =
+			VAR Needed = ROUNDUP(ROUND([SLA Target] * [Eligible Deliveries], 6), 0) - [On-Time Deliveries]
+			RETURN
+			    IF(Needed > 0, FORMAT(Needed, "#,0", "en-US") & " more on-time deliveries would close it", " ")
+		displayFolder: Chart helpers
+		lineageTag: 07b8f8ae-6c28-5b0f-8cc6-237386b115c8
+
+	/// Median delay in words.
+	measure 'Half Within' =
+			IF(
+			    [Late Deliveries] > 0,
+			    "Half come within " & FORMAT([Median Hours Late], "0", "en-US") & " hours. Each dot is one late delivery."
+			)
+		displayFolder: Chart helpers
+		lineageTag: 7c08ca67-0499-5a29-9225-dab6bc7ce913
+
+	/// Hours late of the delivery.
+	measure 'Dot Hours' = SUM(fact_shipments[hours_late])
+		formatString: #,0.0
+		displayFolder: Chart helpers
+		lineageTag: 84962c2e-fe89-5a3f-8290-4efc0ca9279e
+
+	/// Delay on a log scale: 0 is one hour, 1 is ten hours.
+	measure 'Dot Position' = IF([Dot Hours] > 0, LOG10([Dot Hours]))
+		displayFolder: Chart helpers
+		lineageTag: ed89b90c-147e-5b97-be72-52a03b1776cc
+
+	/// Position of a delivery on its carrier lane.
+	measure 'Dot Lane' = SUM(fact_shipments[dot_lane])
+		displayFolder: Chart helpers
+		lineageTag: 13135563-6881-5b4b-b8ef-ec5db8b11463
+
+	/// On-time rate of the order type in the row.
+	measure 'Order Rate' =
+			SWITCH(
+			    SELECTEDVALUE(order_cut[label]),
+			    "Threshold", CALCULATE([On-Time Rate], KEEPFILTERS(fact_shipments[delivery_type] = "Threshold")),
+			    "Room of choice", CALCULATE([On-Time Rate], KEEPFILTERS(fact_shipments[delivery_type] = "Room of Choice")),
+			    "White glove", CALCULATE([On-Time Rate], KEEPFILTERS(fact_shipments[delivery_type] = "White Glove")),
+			    "Standard item", CALCULATE([On-Time Rate], KEEPFILTERS(fact_shipments[item_type] = "Standard")),
+			    "Bulky item", CALCULATE([On-Time Rate], KEEPFILTERS(fact_shipments[item_type] = "Bulky"))
+			)
+		formatString: 0.0%
+		displayFolder: Chart helpers
+		lineageTag: 2aa15489-82de-51bf-906d-95f65142a608
+
+	/// Points above or below target, by order type.
+	measure 'Order Gap' = IF(NOT ISBLANK([Order Rate]), ([Order Rate] - [SLA Target]) * 100)
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Chart helpers
+		lineageTag: d76a7b6d-b529-5af9-8643-4579050fe4b4
+
+	/// Mint at or above target, orange below.
+	measure 'Order Color' = IF([Order Gap] >= 0, "#3DDC97", "#FF8A1F")
+		displayFolder: Chart helpers
+		lineageTag: 44c038a6-3338-520a-83ea-6ff106f0e98a
+
+	/// On-time rate under the rule in the row. Only the contract rule is the SLA.
+	measure 'Rule Rate' =
+			SWITCH(
+			    SELECTEDVALUE(rule_cut[label]),
+			    "Contract rule", [On-Time Rate],
+			    "Ignore time zones", DIVIDE(SUM(fact_shipments[is_on_time_misread_clock]), [Eligible Deliveries]),
+			    "Accept moved dates", [On-Time Rate, Rewritten Promise],
+			    "Both: a false pass", DIVIDE(SUM(fact_shipments[is_on_time_both_mistakes]), [Eligible Deliveries])
+			)
+		formatString: 0.0%
+		displayFolder: Rule checks
+		lineageTag: b6104280-6b53-53bb-9c48-7d06b03035e4
+
+	/// Points above or below target, by rule.
+	measure 'Rule Gap' = IF(NOT ISBLANK([Rule Rate]), ([Rule Rate] - [SLA Target]) * 100)
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Rule checks
+		lineageTag: cc02392f-abd8-5d5a-bf6c-3145444ca00c
+
+	/// Mint at or above target, orange below.
+	measure 'Rule Color' = IF([Rule Gap] >= 0, "#3DDC97", "#FF8A1F")
+		displayFolder: Chart helpers
+		lineageTag: e6c212fc-4430-509c-825d-82f70204f79b
+
+	/// Compares the loaded model with the SQL result for Q3 2026.
+	measure 'Reconciliation Check' =
+			VAR n =
+			    CALCULATE([Eligible Deliveries], REMOVEFILTERS(), dim_date[quarter] = "2026-Q3")
+			VAR k =
+			    CALCULATE([On-Time Deliveries], REMOVEFILTERS(), dim_date[quarter] = "2026-Q3")
+			RETURN
+			    IF(n = 1000 && k = 920, "OK: 920 of 1,000 in Q3 2026", "CHECK: " & k & " of " & n)
+		displayFolder: Rule checks
+		lineageTag: 4fb64606-ea59-5763-9cac-e24a347cd4f1
+
+	column Value
+		isHidden
+		formatString: 0
+		lineageTag: e1c31529-78af-5ad2-ad53-1877f9aa9eac
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Value]
+
+		annotation SummarizationSetBy = User
+
+	partition _Measures = calculated
+		mode: import
+		source = {0}

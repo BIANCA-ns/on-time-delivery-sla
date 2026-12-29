@@ -1,0 +1,9 @@
+lateness_band,carrier_name,late_deliveries
+1. Up to 4 hours,Crestway Logistics,22
+1. Up to 4 hours,Northline Delivery,7
+2. 4 to 24 hours,Crestway Logistics,22
+2. 4 to 24 hours,Northline Delivery,7
+3. 1 to 3 days,Crestway Logistics,11
+3. 1 to 3 days,Northline Delivery,3
+4. More than 3 days,Crestway Logistics,5
+4. More than 3 days,Northline Delivery,3

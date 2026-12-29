@@ -1,0 +1,199 @@
+/// One row per shipment. Built by sql/08_power_bi_model.sql.
+table fact_shipments
+	lineageTag: 40cce4b7-42b6-5ce7-b769-51000a7f2498
+
+	column shipment_id
+		dataType: string
+		lineageTag: 92d3b0b7-27a0-547b-aafe-eaa5ec34cbc1
+		summarizeBy: none
+		sourceColumn: shipment_id
+
+		annotation SummarizationSetBy = User
+
+	column carrier_code
+		dataType: string
+		isHidden
+		lineageTag: 2573eb8f-1352-51de-8725-9343d84d9e74
+		summarizeBy: none
+		sourceColumn: carrier_code
+
+		annotation SummarizationSetBy = User
+
+	column region
+		dataType: string
+		isHidden
+		lineageTag: df100e7f-13a9-5f23-ac37-99a4d494dffc
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = User
+
+	column promised_date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 5a171276-43fc-50e1-b535-85a69c406970
+		summarizeBy: none
+		sourceColumn: promised_date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column destination_state
+		dataType: string
+		lineageTag: 187db271-ef55-5f28-b7b4-7c40655735ac
+		summarizeBy: none
+		sourceColumn: destination_state
+
+		annotation SummarizationSetBy = User
+
+	column delivery_type
+		dataType: string
+		lineageTag: e09b40f6-f683-57da-80c0-487a49fced3a
+		summarizeBy: none
+		sourceColumn: delivery_type
+
+		annotation SummarizationSetBy = User
+
+	column item_type
+		dataType: string
+		lineageTag: 9a507404-62e8-59ac-a825-705fb18417e3
+		summarizeBy: none
+		sourceColumn: item_type
+
+		annotation SummarizationSetBy = User
+
+	column eligibility
+		dataType: string
+		lineageTag: 351b749d-99dc-518e-9212-c8e09c5c8726
+		summarizeBy: none
+		sourceColumn: eligibility
+
+		annotation SummarizationSetBy = User
+
+	column is_eligible
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a8c0e150-2ce8-5e9c-88a7-4943d92e71de
+		summarizeBy: none
+		sourceColumn: is_eligible
+
+		annotation SummarizationSetBy = User
+
+	column is_on_time
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fa64d9dc-2854-54de-9fb0-59e687f17067
+		summarizeBy: none
+		sourceColumn: is_on_time
+
+		annotation SummarizationSetBy = User
+
+	column hours_late
+		dataType: double
+		formatString: 0.0
+		lineageTag: ab355052-0f2e-54e0-83bc-625ae8b3be4d
+		summarizeBy: none
+		sourceColumn: hours_late
+
+		annotation SummarizationSetBy = User
+
+	column lateness_band
+		dataType: string
+		lineageTag: d6336651-af03-535c-b6c3-3d9ffa0963fa
+		summarizeBy: none
+		sourceColumn: lateness_band
+
+		annotation SummarizationSetBy = User
+
+	column dc_handoff
+		dataType: string
+		lineageTag: 9a827f51-bd29-54dc-8e0f-8003c2d83b0c
+		summarizeBy: none
+		sourceColumn: dc_handoff
+
+		annotation SummarizationSetBy = User
+
+	column is_on_time_current_promise
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ffe5c56b-91ff-5b98-86af-7b6bfe9d6dd3
+		summarizeBy: none
+		sourceColumn: is_on_time_current_promise
+
+		annotation SummarizationSetBy = User
+
+	column is_on_time_misread_clock
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9061462a-e6d0-5cde-99bf-66b70f483707
+		summarizeBy: none
+		sourceColumn: is_on_time_misread_clock
+
+		annotation SummarizationSetBy = User
+
+	column is_on_time_both_mistakes
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2b76a72c-191b-5d89-baeb-12a59c75e2e5
+		summarizeBy: none
+		sourceColumn: is_on_time_both_mistakes
+
+		annotation SummarizationSetBy = User
+
+	column promise_rewritten_by_carrier
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 324251d3-0093-54bb-b390-59f6e60ceb87
+		summarizeBy: none
+		sourceColumn: promise_rewritten_by_carrier
+
+		annotation SummarizationSetBy = User
+
+	column order_value_usd
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 8200626c-88ca-5328-bec6-f195a05e5fef
+		summarizeBy: none
+		sourceColumn: order_value_usd
+
+		annotation SummarizationSetBy = User
+
+	column late_risk_score
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 742781bb-d7c4-57e0-a415-b5aaea64cf7a
+		summarizeBy: none
+		sourceColumn: late_risk_score
+
+		annotation SummarizationSetBy = User
+
+	column dot_lane
+		dataType: double
+		isHidden
+		lineageTag: 34e752d4-8602-59fb-abba-81f7af675f28
+		summarizeBy: none
+		sourceColumn: dot_lane
+
+		annotation SummarizationSetBy = User
+
+	partition fact_shipments = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_shipments.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
+				    // "en-US" keeps decimal points and dates correct on any Windows locale.
+				    Typed = Table.TransformColumnTypes(Blanks, {{"shipment_id", type text}, {"carrier_code", type text}, {"region", type text}, {"promised_date", type date}, {"destination_state", type text}, {"delivery_type", type text}, {"item_type", type text}, {"eligibility", type text}, {"is_eligible", Int64.Type}, {"is_on_time", Int64.Type}, {"hours_late", type number}, {"lateness_band", type text}, {"dc_handoff", type text}, {"is_on_time_current_promise", Int64.Type}, {"is_on_time_misread_clock", Int64.Type}, {"is_on_time_both_mistakes", Int64.Type}, {"promise_rewritten_by_carrier", Int64.Type}, {"order_value_usd", type number}, {"late_risk_score", type number}, {"dot_lane", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

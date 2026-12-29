@@ -1,0 +1,17 @@
+carrier_name,destination_region,dc_handoff,eligible_deliveries,late,on_time_rate
+Crestway Logistics,Midwest,Released late,8,2,0.75
+Crestway Logistics,Midwest,Released on time,92,4,0.9565
+Crestway Logistics,Northeast,Released late,7,2,0.7143
+Crestway Logistics,Northeast,Released on time,83,4,0.9518
+Crestway Logistics,South,Released late,70,27,0.6143
+Crestway Logistics,South,Released on time,140,14,0.9
+Crestway Logistics,West,Released late,8,2,0.75
+Crestway Logistics,West,Released on time,92,5,0.9457
+Northline Delivery,Midwest,Released late,9,2,0.7778
+Northline Delivery,Midwest,Released on time,131,3,0.9771
+Northline Delivery,Northeast,Released late,10,2,0.8
+Northline Delivery,Northeast,Released on time,140,3,0.9786
+Northline Delivery,South,Released late,12,3,0.75
+Northline Delivery,South,Released on time,78,3,0.9615
+Northline Delivery,West,Released late,8,1,0.875
+Northline Delivery,West,Released on time,112,3,0.9732

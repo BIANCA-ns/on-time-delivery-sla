@@ -1,0 +1,12 @@
+step,line,shipments
+1,Raw rows in shipments.csv,4308
+2,Less: re-sent and stale feed rows,-73
+3,Unique shipments,4235
+4,Less: promised outside Q3 2026,-3150
+5,Promised in Q3 2026,1085
+6,Less: Cancelled,-38
+7,Less: Delivered - impossible timestamp,-4
+8,Less: Delivered - no timestamp,-6
+9,Less: Open - past promise,-15
+10,Less: Returned,-22
+99,Eligible completed deliveries,1000

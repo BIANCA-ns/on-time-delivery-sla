@@ -1,0 +1,3 @@
+decision_point,test_deliveries,late,auc,flagged,late_caught,recall,precision_when_flagged
+At order,1000,80,0.666,185,29,0.362,0.157
+At DC handoff,1000,80,0.762,121,38,0.475,0.314

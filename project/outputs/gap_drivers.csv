@@ -1,0 +1,5 @@
+ord,comparison,deliveries,carrier_a_rate,carrier_b_rate,gap_pp
+1,All eligible deliveries,1000,0.96,0.88,8.0
+2,Same region and handoff mix (standardized),1000,0.9466,0.9019,4.5
+3,Freight released on time by the DC,868,0.974,0.9337,4.0
+4,Outside the South,700,0.9659,0.9345,3.1

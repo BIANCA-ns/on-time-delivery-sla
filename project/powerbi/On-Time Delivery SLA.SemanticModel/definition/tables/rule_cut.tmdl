@@ -1,0 +1,21 @@
+/// Ways to count the same deliveries. Only the contract rule is the SLA.
+table rule_cut
+	lineageTag: 95b7bd7e-1bda-5931-a5a6-55ee1fa510d7
+
+	column position
+		dataType: int64
+		isHidden
+		lineageTag: e75234ab-62d7-59e7-bb4e-c83375b8cb98
+		summarizeBy: none
+		sourceColumn: position
+
+	column label
+		dataType: string
+		sortByColumn: position
+		lineageTag: 8a87da9b-886c-5255-b369-84958333e832
+		summarizeBy: none
+		sourceColumn: label
+
+	partition rule_cut = m
+		mode: import
+		source = #table(type table [position = Int64.Type, label = text], {{1, "Contract rule"}, {2, "Ignore time zones"}, {3, "Accept moved dates"}, {4, "Both: a false pass"}})

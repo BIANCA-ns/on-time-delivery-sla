@@ -1,0 +1,7 @@
+ord,scenario,deliveries,on_time,on_time_rate,carrier_a_rate,carrier_b_rate
+1,Contract rule (reported),1000,920,0.92,0.96,0.88
+2,"Uses the promise as it stands now, after carrier rewrites",1000,945,0.945,0.966,0.924
+3,Reads every delivery scan as UTC,1000,942,0.942,0.96,0.924
+4,Both mistakes together,1000,956,0.956,0.966,0.946
+5,Counts overdue open shipments as late,1015,920,0.9064,0.9524,0.8611
+6,Simple average of the eight carrier-region rates,1000,,0.9299,0.9577,0.902

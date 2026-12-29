@@ -1,0 +1,24 @@
+{
+  "name": "Clearhaven",
+  "dataColors": [
+    "#3DDC97",
+    "#FF8A1F",
+    "#F4F4F2",
+    "#8A8A87",
+    "#77706A",
+    "#5AA9E6",
+    "#D0659A",
+    "#B8892B"
+  ],
+  "background": "#000000",
+  "foreground": "#F4F4F2",
+  "secondaryBackground": "#2B2B2B",
+  "firstLevelElements": "#F4F4F2",
+  "secondLevelElements": "#A3A3A0",
+  "thirdLevelElements": "#2B2B2B",
+  "fourthLevelElements": "#77706A",
+  "tableAccent": "#F4F4F2",
+  "good": "#3DDC97",
+  "neutral": "#E3C062",
+  "bad": "#FF8A1F"
+}
